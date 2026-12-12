@@ -1,4 +1,5 @@
 import {demoMaze, generateMaze, legalActions, createState, step} from './maze.mjs';
+import {generateChallenge,CHALLENGE_SEED,challengeTopology} from './challenge.mjs';
 
 const $ = id => document.getElementById(id);
 const board = $('board'), ctx = board.getContext('2d'), tile = 48;
@@ -6,7 +7,11 @@ const dirNames = ['ขึ้น','ขวา','ลง','ซ้าย'], arrows = 
 const keys = {ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3};
 const params = new URLSearchParams(location.search);
 let seed = (params.get('seed') || '').slice(0,32);
-let maze = seed ? generateMaze(seed) : demoMaze();
+let layout=params.get('layout')==='challenge'?'challenge':'small';
+function currentMaze(){return layout==='challenge'?generateChallenge(seed||CHALLENGE_SEED):seed?generateMaze(seed):demoMaze();}
+let maze=currentMaze();
+let topology=layout==='challenge'?challengeTopology(maze):null;
+const policyRequests=new Map();let policyTicket=0;
 let state = createState(maze,params.get('goal') === 'cheese' ? 'cheese' : 'exit');
 let policy = null, policyError = false, atlas = null;
 let moves = [], trail = [state.position], facing = 2, saved = {}, routes = null;
@@ -14,7 +19,7 @@ let timer = null, playing = '', replayTape = [], replayIndex = 0, visited = new 
 const sprite = new Image();
 sprite.onload = () => { if (sprite.naturalWidth >= 240 && sprite.naturalHeight >= 24) {atlas=sprite; draw();} };
 sprite.src = new URL('../assets/sprites.png',import.meta.url).href;
-$('seed').value = seed;
+$('seed').value = seed || (layout==='challenge'?CHALLENGE_SEED:'');
 
 // Reuse the same operable controls, labels and listeners on narrow screens:
 // the goal sits above the maze and both ways to move sit directly below it.
@@ -49,16 +54,21 @@ function resetState(mode=state.mode) {
 function syncUrl(){
   try {
     const url=new URL(location.href);
+    if(layout==='challenge')url.searchParams.set('layout','challenge');else url.searchParams.delete('layout');
     if(seed)url.searchParams.set('seed',seed);else url.searchParams.delete('seed');
     if(state.mode==='cheese')url.searchParams.set('goal','cheese');else url.searchParams.delete('goal');
     history.replaceState(null,'',url);
   } catch { /* A read-only static embedding still plays normally. */ }
 }
 function newBoard(newSeed){
-  stop();seed=newSeed.trim().slice(0,32);maze=seed ? generateMaze(seed) : demoMaze();
-  saved={};routes=null;resetState();$('seed').value=seed;syncUrl();
-  msg(seed ? 'เปิดห้องรหัส '+seed+' แล้ว' : 'กลับห้องตัวอย่างแล้ว');
+  stop();seed=newSeed.trim().slice(0,32);maze=currentMaze();topology=layout==='challenge'?challengeTopology(maze):null;
+  saved={};routes=null;resetState();$('seed').value=seed||(layout==='challenge'?CHALLENGE_SEED:'');syncUrl();
+  msg(seed?'เปิดห้องรหัส '+seed+' แล้ว':layout==='challenge'?'เปิดด่านท้าทายแล้ว':'กลับห้องตัวอย่างแล้ว');
   render();
+}
+function setLayout(next){
+  if(next===layout)return;
+  layout=next;policy=null;policyError=false;newBoard(seed);loadLayoutPolicy();
 }
 function setMode(mode){
   if(state.mode===mode)return;
@@ -95,7 +105,7 @@ function aiMove(){
   try {
     if(!policy||state.done)return;
     const k=state.position+':'+state.hasCheese;
-    if(playing==='ai'&&(visited.has(k)||++aiTicks>100)){stop();msg('AI เดินวนเลยหยุดตรงนี้ ลองเดินต่อเองได้');return;}
+    if(playing==='ai'&&(visited.has(k)||++aiTicks>runLimit())){stop();msg('AI เดินวนเลยหยุดตรงนี้ ลองเดินต่อเองได้');return;}
     visited.add(k);move(actionFromPolicy(state),'ai');
   } catch {failPolicy();}
 }
@@ -118,9 +128,10 @@ function runReplay(){
     render();
   },255);
 }
+function runLimit(){return layout==='challenge'?2*maze.width*maze.height:100;}
 function simulate(mode){
   let s=createState(maze,mode);const path=[s.position], seen=new Set();
-  while(!s.done&&s.steps<100){
+  while(!s.done&&s.steps<runLimit()){
     const k=s.position+':'+s.hasCheese;if(seen.has(k))break;
     seen.add(k);s=step(s,actionFromPolicy(s));path.push(s.position);
   }
@@ -138,7 +149,7 @@ function compare(){
 function pixel(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
 function art(col,x,y){if(!atlas)return false;ctx.drawImage(atlas,col*24,0,24,24,x,y,tile,tile);return true;}
 function ground(i){
-  const x=i%7*tile,y=Math.floor(i/7)*tile,n=(i*17+Math.floor(i/7)*7)%13,wall=maze.walls[i];
+  const x=i%maze.width*tile,y=Math.floor(i/maze.width)*tile,n=(i*17+Math.floor(i/maze.width)*maze.width)%13,wall=maze.walls[i];
   if(art(wall ? ((n<4)?3:2) : ((n<4)?1:0),x,y))return;
   if(wall){
     pixel(x,y,48,48,'#24342e');pixel(x+1,y+2,46,43,n%2?'#415344':'#354b3c');pixel(x+1,y+3,46,4,'#5b7051');
@@ -159,15 +170,16 @@ function fallbackObject(kind,x,y){
     pixel(x+4,y+30,11,3,'#e5a6a0');pixel(x+5,y+27,3,3,'#e5a6a0');pixel(x+13,y+22,22,14,'#b9a99b');pixel(x+17,y+18,16,14,'#e7ddd0');pixel(x+27,y+21,11,9,'#e7ddd0');pixel(x+22,y+13,7,9,'#dda9ac');pixel(x+24,y+15,3,4,'#a96978');pixel(x+33,y+22,3,3,'#25322d');pixel(x+38,y+26,3,3,'#e6a59a');pixel(x+18,y+35,5,2,'#ceb6a0');ctx.restore();
   }
 }
-function object(kind,p){const x=p%7*tile,y=Math.floor(p/7)*tile;if(!art(kind,x,y))fallbackObject(kind,x,y);}
+function object(kind,p){const x=p%maze.width*tile,y=Math.floor(p/maze.width)*tile;if(!art(kind,x,y))fallbackObject(kind,x,y);}
 function line(points,color,offset,dash,width){
   if(points.length<2)return;
   ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin='round';ctx.lineCap='round';ctx.setLineDash(dash);ctx.beginPath();
-  points.forEach((p,i)=>{const x=(p%7+.5)*tile+offset,y=(Math.floor(p/7)+.5)*tile+offset;if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);});
+  points.forEach((p,i)=>{const x=(p%maze.width+.5)*tile+offset,y=(Math.floor(p/maze.width)+.5)*tile+offset;if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);});
   ctx.stroke();ctx.restore();
 }
 function draw(){
   if(!ctx)return;
+  if(board.width!==maze.width*tile||board.height!==maze.height*tile){board.width=maze.width*tile;board.height=maze.height*tile;}
   ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,board.width,board.height);
   maze.walls.forEach((_,i)=>ground(i));
   if(routes){line(routes.exit.path,'#10251b',-5,[],7);line(routes.exit.path,'#a3f5d4',-5,[],4);line(routes.cheese.path,'#3a281d',5,[],7);line(routes.cheese.path,'#ffd081',5,[7,5],4);}
@@ -178,15 +190,23 @@ function draw(){
 }
 
 function render(){
-  const legal=legalActions(state);
+  const legal=legalActions(state),isChallenge=layout==='challenge';
+  $('layout-small').setAttribute('aria-pressed',String(!isChallenge));$('layout-challenge').setAttribute('aria-pressed',String(isChallenge));
+  $('board-title').textContent=isChallenge?'อุโมงค์มอสชั้นลึก':'ห้องใต้ดินมอส';
+  $('grid-size').textContent=maze.width+' × '+maze.height;
+  $('topology').hidden=!isChallenge;
+  if(topology)$('topology').textContent='ทางแยก '+topology.junctions+' จุด · ทางตัน '+topology.ends+' จุด · วงวนอิสระ '+topology.cycles+' วง';
+  $('demo').textContent=isChallenge?'กลับด่านท้าทายหลัก':'กลับห้องตัวอย่าง';
+  board.textContent='กระดานเขาวงกต '+maze.width+' × '+maze.height;
+  board.setAttribute('aria-label',board.textContent+' ใช้ปุ่มลูกศรหรือ W A S D เพื่อเดิน');
   $('mode-exit').setAttribute('aria-pressed',String(state.mode==='exit'));
   $('mode-cheese').setAttribute('aria-pressed',String(state.mode==='cheese'));
   $('goal-info').textContent=state.mode==='exit'?'ถึงประตูก็จบรอบ ไม่ต้องเก็บชีส':'เอาชีสไปที่ประตูถึงจะจบรอบ';
-  $('board-kind').textContent=seed?'รหัสห้อง: '+seed:'ห้องตัวอย่าง';
+  $('board-kind').textContent=seed||isChallenge?'รหัสห้อง: '+(seed||CHALLENGE_SEED):'ห้องตัวอย่าง';
   $('step-count').textContent=state.steps+' ก้าว'+(state.hasCheese?' · มีชีส':'');
-  $('board-alt').textContent='หนูอยู่แถว '+(Math.floor(state.position/7)+1)+' คอลัมน์ '+(state.position%7+1)+' · '+(state.hasCheese?'มีชีส':'ยังไม่มีชีส')+' · '+(state.done?'ถึงเป้าหมายแล้ว':'ทิศที่เดินได้: '+legal.map(a=>dirNames[a]).join(', '));
+  $('board-alt').textContent='หนูอยู่แถว '+(Math.floor(state.position/maze.width)+1)+' คอลัมน์ '+(state.position%maze.width+1)+' · '+(state.hasCheese?'มีชีส':'ยังไม่มีชีส')+' · '+(state.done?'ถึงเป้าหมายแล้ว':'ทิศที่เดินได้: '+legal.map(a=>dirNames[a]).join(', '));
   const ascii=maze.walls.map((w,p)=>p===state.position?'M':p===maze.exit?'E':p===maze.cheese&&!state.hasCheese?'C':p===maze.start?'S':w?'#':'.').join('');
-  $('ascii').textContent=ascii.match(/.{7}/g).join('\n');
+  $('ascii').textContent=Array.from({length:maze.height},(_,y)=>ascii.slice(y*maze.width,(y+1)*maze.width)).join('\n');
   let scores=null;
   if(policy&&!state.done){try{scores=policy.scores(state);if(!scores||scores.length!==4||legal.some(a=>!Number.isFinite(scores[a])))throw Error();}catch{failPolicy();}}
   scoreNodes.forEach(({el,num,note},a)=>{const open=legal.includes(a);num.textContent=open&&scores&&Number.isFinite(scores[a])?Number(scores[a]).toFixed(3):'—';
@@ -204,6 +224,7 @@ function render(){
     const r=routes[key];$(id).textContent=txt+' · '+r.steps+' ก้าว · '+(r.done?'ถึงประตู':'ยังไม่จบรอบ');}}
   draw();
 }
+$('layout-small').onclick=()=>setLayout('small');$('layout-challenge').onclick=()=>setLayout('challenge');
 $('mode-exit').onclick=()=>setMode('exit');$('mode-cheese').onclick=()=>setMode('cheese');
 $('play').onclick=runAI;$('replay').onclick=runReplay;$('compare').onclick=compare;
 $('ai-step').onclick=()=>{stop();visited=new Set();aiMove();render();};
@@ -220,11 +241,24 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){stop();msg('หยุดเดินไว้ตอนที่คุณเปลี่ยนแท็บ');render();}});
 board.onclick=()=>board.focus();
-render();
-try {
-  // A missing policy module must not prevent the manual game from opening.
-  const {loadPolicy}=await import('./policy.mjs');
-  policy=await loadPolicy();
-  if(typeof policy?.decide!=='function'||typeof policy?.scores!=='function')throw Error('Invalid model');
-} catch {failPolicy();}
-render();
+async function loadLayoutPolicy(){
+  const wanted=layout,ticket=++policyTicket;
+  let request=policyRequests.get(wanted);
+  if(!request){
+    request=wanted==='challenge' ? import('./challenge-policy.mjs').then(m=>m.loadChallengePolicy())
+      : import('./policy.mjs').then(m=>m.loadPolicy());
+    policyRequests.set(wanted,request);
+  }
+  try{
+    const loaded=await request;
+    if(typeof loaded?.scores!=='function'||typeof loaded?.decide!=='function')throw Error('Invalid model');
+    if(ticket!==policyTicket)return;
+    policy=loaded;policyError=false;
+  }catch{
+    if(policyRequests.get(wanted)===request)policyRequests.delete(wanted);
+    if(ticket!==policyTicket)return;
+    failPolicy();
+  }
+  render();
+}
+render();loadLayoutPolicy();

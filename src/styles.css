@@ -21,3 +21,5 @@
 .compact-game .live-status{margin-top:1px}
 main.wrap{padding-bottom:24px}.site-jump{min-height:44px;display:inline-flex;align-items:center;color:var(--soft);font-size:14px;text-underline-offset:.2em}
 @media(pointer:coarse){.map-text summary,.inspector summary,form button,input{min-height:44px}.map-text summary{align-content:center}}
+
+.layouts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}.layouts button{font-size:14px;min-height:44px;padding:6px 4px}.layouts button[aria-pressed=true]{border-color:var(--honey);background:#433c2b;color:#ffe1a7}.topology{margin:0 0 10px;color:var(--soft);font-size:14px}.layouts+.topology[hidden]{margin:0}
