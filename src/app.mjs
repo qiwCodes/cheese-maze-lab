@@ -57,17 +57,17 @@ function syncUrl(){
 function newBoard(newSeed){
   stop();seed=newSeed.trim().slice(0,32);maze=seed ? generateMaze(seed) : demoMaze();
   saved={};routes=null;resetState();$('seed').value=seed;syncUrl();
-  msg(seed ? 'เปิดห้อง seed '+seed+' แล้ว ลองเปรียบเทียบเป้าหมายบนกระดานนี้' : 'กลับมาที่ห้องตัวอย่างแล้ว');
+  msg(seed ? 'เปิดห้องรหัส '+seed+' แล้ว' : 'กลับห้องตัวอย่างแล้ว');
   render();
 }
 function setMode(mode){
   if(state.mode===mode)return;
   stop();remember();resetState(mode);syncUrl();
-  msg('เปลี่ยนเป้าหมายแล้ว หนูเริ่มที่เดิมบนกระดานเดิม');render();
+  msg(mode==='cheese'?'เริ่มที่เดิม คราวนี้แวะเก็บชีสก่อน':'เริ่มที่เดิม คราวนี้ไปที่ประตู');render();
 }
 function failPolicy(){
   stop(); policy=null;policyError=true;routes=null;
-  msg('ใช้งานโมเดลไม่ได้ ยังเดินเองด้วยลูกศรหรือปุ่มทิศทางได้');
+  msg('แตะลูกศรบนจอหรือกดปุ่มลูกศรเพื่อเดินเอง');
 }
 function actionFromPolicy(s){
   const a=policy.decide(s);
@@ -77,16 +77,17 @@ function actionFromPolicy(s){
 function move(a,source='manual'){
   const next=step(state,a);
   if(next===state){
-    if(source==='manual')msg(state.done?'ถึงประตูแล้ว กดเริ่มใหม่เพื่อเล่นอีกครั้ง':'ทางนี้เป็นผนัง ลองอีกทิศ');
+    if(source==='manual')msg(state.done?'จบรอบแล้ว กดปุ่มกลับจุดเริ่มเพื่อเล่นอีกครั้ง':'ติดผนัง ลองเดินทางอื่น');
     return false;
   }
   const picked=!state.hasCheese && next.hasCheese;
   state=next;facing=a;moves.push(a);trail.push(state.position);
   if(source!=='replay')remember();
   if(state.done){stop();msg((source==='replay'?'จบการดูซ้ำ · ':'')+(state.mode==='cheese'?'เก็บชีสแล้วถึงประตู':'ถึงประตูแล้ว')+' · '+state.steps+' ก้าว');}
-  else if(picked)msg('เก็บชีสแล้ว! ไปที่ประตูเพื่อจบรอบ');
+  else if(picked)msg('ได้ชีสแล้ว เอาไปที่ประตูกัน');
   else if(state.mode==='cheese'&&state.position===maze.exit)msg('ถึงประตูแล้ว แต่ยังต้องเก็บชีสก่อนออก');
   else if(source==='manual')msg('เดิน'+dirNames[a]+' · '+state.steps+' ก้าว');
+  else if(source==='ai'&&playing!=='ai')msg('AI เดิน'+dirNames[a]+' · '+state.steps+' ก้าว');
   return true;
 }
 function manual(a){stop();move(a);render();}
@@ -94,7 +95,7 @@ function aiMove(){
   try {
     if(!policy||state.done)return;
     const k=state.position+':'+state.hasCheese;
-    if(playing==='ai'&&(visited.has(k)||++aiTicks>100)){stop();msg('โมเดลเลือกทางวนซ้ำ จบรอบทดลองนี้โดยยังไม่ถึงเป้า ลองเดินเองต่อได้');return;}
+    if(playing==='ai'&&(visited.has(k)||++aiTicks>100)){stop();msg('AI เดินวนเลยหยุดตรงนี้ ลองเดินต่อเองได้');return;}
     visited.add(k);move(actionFromPolicy(state),'ai');
   } catch {failPolicy();}
 }
@@ -102,7 +103,7 @@ function runAI(){
   if(playing){stop();msg('หยุดชั่วคราวแล้ว');render();return;}
   if(!policy)return;
   if(state.done){remember();resetState();}
-  visited=new Set();aiTicks=0;playing='ai';msg('โมเดลกำลังเลือกทิศทางทีละก้าว');
+  visited=new Set();aiTicks=0;playing='ai';msg('AI กำลังเดิน');
   aiMove();render();
   if(playing)timer=setInterval(()=>{aiMove();render();},310);
 }
@@ -110,10 +111,10 @@ function runReplay(){
   const tape=moves.length ? [...moves] : [...(saved[state.mode]||[])];
   if(!tape.length)return;
   stop();remember();resetState();replayTape=tape;replayIndex=0;playing='replay';
-  msg('กำลังเล่นรอยเดินที่บันทึกไว้ ไม่ได้ให้โมเดลเลือกใหม่');render();
+  msg('กำลังดูรอบล่าสุดซ้ำ หนูจะเดินตามทางเดิม');render();
   timer=setInterval(()=>{
     move(replayTape[replayIndex++],'replay');
-    if(replayIndex===replayTape.length&&!state.done){stop();msg('จบรอยเดินที่บันทึกไว้ · '+state.steps+' ก้าว ยังไม่ถึงเป้า');}
+    if(replayIndex===replayTape.length&&!state.done){stop();msg('ดูซ้ำครบแล้ว · '+state.steps+' ก้าว ยังไม่ถึงเป้า');}
     render();
   },255);
 }
@@ -128,8 +129,8 @@ function simulate(mode){
 function compare(){
   if(!policy)return;
   try{
-    if(routes) {routes=null;msg('ซ่อนเส้นทางเปรียบเทียบแล้ว');}
-    else {routes={exit:simulate('exit'),cheese:simulate('cheese')};msg('แสดงผลจากโมเดลสองรอบบนห้องเดียวกันแล้ว');}
+    if(routes) {routes=null;msg('ซ่อนเส้นทางแล้ว');}
+    else {routes={exit:simulate('exit'),cheese:simulate('cheese')};msg('ตอนนี้บนกระดานมีเส้นทางของ AI ทั้งสองรอบ');}
   }catch{failPolicy();}
   render();
 }
@@ -180,8 +181,8 @@ function render(){
   const legal=legalActions(state);
   $('mode-exit').setAttribute('aria-pressed',String(state.mode==='exit'));
   $('mode-cheese').setAttribute('aria-pressed',String(state.mode==='cheese'));
-  $('goal-info').textContent=state.mode==='exit'?'ไปถึงประตูได้เลย ไม่จำเป็นต้องเก็บชีส':'ไปเก็บชีสก่อน แล้วค่อยเดินไปที่ประตู';
-  $('board-kind').textContent=seed?'SEED · '+seed:'ห้องตัวอย่าง · DEMO';
+  $('goal-info').textContent=state.mode==='exit'?'ถึงประตูก็จบรอบ ไม่ต้องเก็บชีส':'เอาชีสไปที่ประตูถึงจะจบรอบ';
+  $('board-kind').textContent=seed?'รหัสห้อง: '+seed:'ห้องตัวอย่าง';
   $('step-count').textContent=state.steps+' ก้าว'+(state.hasCheese?' · มีชีส':'');
   $('board-alt').textContent='หนูอยู่แถว '+(Math.floor(state.position/7)+1)+' คอลัมน์ '+(state.position%7+1)+' · '+(state.hasCheese?'มีชีส':'ยังไม่มีชีส')+' · '+(state.done?'ถึงเป้าหมายแล้ว':'ทิศที่เดินได้: '+legal.map(a=>dirNames[a]).join(', '));
   const ascii=maze.walls.map((w,p)=>p===state.position?'M':p===maze.exit?'E':p===maze.cheese&&!state.hasCheese?'C':p===maze.start?'S':w?'#':'.').join('');
@@ -189,7 +190,7 @@ function render(){
   let scores=null;
   if(policy&&!state.done){try{scores=policy.scores(state);if(!scores||scores.length!==4||legal.some(a=>!Number.isFinite(scores[a])))throw Error();}catch{failPolicy();}}
   scoreNodes.forEach(({el,num,note},a)=>{const open=legal.includes(a);num.textContent=open&&scores&&Number.isFinite(scores[a])?Number(scores[a]).toFixed(3):'—';
-    note.textContent=state.done?'จบรอบ':!open?'ผนัง':scores?'คะแนนโมเดล':'ไม่มีคะแนน';el.classList.toggle('allowed',open);});
+    note.textContent=state.done?'จบรอบ':!open?'ผนัง':scores?'เดินได้':'ไม่มีคะแนน';el.classList.toggle('allowed',open);});
   const modelText=policy?'โมเดลที่ฝึกแล้วพร้อมเดิน':policyError?'โมเดลไม่พร้อม · ยังเล่นเองได้':'กำลังโหลดโมเดล…';
   if($('model-status').textContent!==modelText)$('model-status').textContent=modelText;
   $('model-light').className=policy?'ready':policyError?'error':'';
@@ -198,17 +199,17 @@ function render(){
   $('ai-step').disabled=!policy||!!playing||state.done;
   $('replay').disabled=!!playing||(!moves.length&&!saved[state.mode]?.length);
   $('compare').disabled=!policy;$('compare').setAttribute('aria-pressed',String(!!routes));
-  $('compare').textContent=routes?'ซ่อนเส้นทางเปรียบเทียบ':'แสดงเส้นทางทั้งสอง';$('route-key').hidden=!routes;
+  $('compare').textContent=routes?'ซ่อนเส้นทาง':'แสดงเส้นทางทั้งสอง';$('route-key').hidden=!routes;
   if(routes){for(const [id,key,txt] of [['route-a','exit','A · หาทางออก'],['route-b','cheese','B · เก็บชีสก่อนออก']]){
-    const r=routes[key];$(id).textContent=txt+' · '+r.steps+' ก้าว · '+(r.done?'ถึงเป้า':'ยังไม่ถึงเป้า');}}
+    const r=routes[key];$(id).textContent=txt+' · '+r.steps+' ก้าว · '+(r.done?'ถึงประตู':'ยังไม่จบรอบ');}}
   draw();
 }
 $('mode-exit').onclick=()=>setMode('exit');$('mode-cheese').onclick=()=>setMode('cheese');
 $('play').onclick=runAI;$('replay').onclick=runReplay;$('compare').onclick=compare;
-$('ai-step').onclick=()=>{stop();visited=new Set();aiMove();if(!state.done&&policy)msg('โมเดลเดิน 1 ก้าว · '+state.steps+' ก้าวรวม');render();};
-$('reset').onclick=()=>{stop();remember();resetState();msg('กลับจุดเริ่มต้นแล้ว กระดานและเป้าหมายยังเหมือนเดิม');render();};
+$('ai-step').onclick=()=>{stop();visited=new Set();aiMove();render();};
+$('reset').onclick=()=>{stop();remember();resetState();msg('หนูกลับจุดเริ่มแล้ว');render();};
 document.querySelectorAll('[data-a]').forEach(btn=>btn.onclick=()=>manual(Number(btn.dataset.a)));
-$('seed-form').onsubmit=e=>{e.preventDefault();if(!$('seed').value.trim()){msg('ใส่ seed ก่อน เช่น 42 หรือเลือกสุ่ม seed');$('seed').focus();return;}newBoard($('seed').value);};
+$('seed-form').onsubmit=e=>{e.preventDefault();if(!$('seed').value.trim()){msg('ใส่รหัสห้อง เช่น 42 หรือกดสุ่มห้อง');$('seed').focus();return;}newBoard($('seed').value);};
 $('demo').onclick=()=>newBoard('');
 $('random').onclick=()=>{const n=crypto.getRandomValues(new Uint32Array(1))[0];newBoard(String(n));};
 document.addEventListener('keydown',e=>{
@@ -217,7 +218,7 @@ document.addEventListener('keydown',e=>{
   if(!(t===document.body||t.id==='game'||t.closest?.('.workspace')))return;
   e.preventDefault();manual(keys[key]);
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){stop();msg('พักการเดินระหว่างเปลี่ยนแท็บ');render();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){stop();msg('หยุดเดินไว้ตอนที่คุณเปลี่ยนแท็บ');render();}});
 board.onclick=()=>board.focus();
 render();
 try {
