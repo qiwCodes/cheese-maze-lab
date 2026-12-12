@@ -1,0 +1,112 @@
+{
+  "format": "cheese-maze/13-diffusion-ranker-v1",
+  "gridSize": 13,
+  "features": [
+    "onTarget",
+    "geometricProximity",
+    "openDegree",
+    "logDiffusion2",
+    "logDiffusion4",
+    "logDiffusion8",
+    "logDiffusion16",
+    "logDiffusion32",
+    "logDiffusion64",
+    "logDiffusion96",
+    "logDiffusion192"
+  ],
+  "weights": [
+    4.3936980164,
+    1.8151012236,
+    3.1159057959,
+    0.9140471679,
+    0.7947178827,
+    6.7919262609,
+    10.9045720793,
+    15.0894742643,
+    10.3794624762,
+    5.689100551,
+    2.1137791544
+  ],
+  "training": {
+    "teacher": "offline BFS shortest-path imitation; negative log of probability mass on any optimal legal move",
+    "fitted": "11 shared linear readout weights on fixed multiscale graph diffusion and static features; goal selection and legal mask are rules",
+    "epochs": 40,
+    "batchSize": 128,
+    "learningRate": 0.03,
+    "l2": 0.00003,
+    "optimizer": "Adam",
+    "seed": 331012693,
+    "select": "lowest development NLL every four epochs; first minimum",
+    "selectedEpoch": 40,
+    "trainBoards": 128,
+    "devBoards": 32,
+    "trainStates": 18688,
+    "devStates": 4672,
+    "skippedDuplicateD4": {
+      "train": 0,
+      "dev": 0
+    },
+    "history": [
+      {
+        "epoch": 4,
+        "devOptimal": 4670,
+        "devTotal": 4672,
+        "devNLL": 0.032602956
+      },
+      {
+        "epoch": 8,
+        "devOptimal": 4670,
+        "devTotal": 4672,
+        "devNLL": 0.0150043781
+      },
+      {
+        "epoch": 12,
+        "devOptimal": 4671,
+        "devTotal": 4672,
+        "devNLL": 0.009742677
+      },
+      {
+        "epoch": 16,
+        "devOptimal": 4671,
+        "devTotal": 4672,
+        "devNLL": 0.0073805435
+      },
+      {
+        "epoch": 20,
+        "devOptimal": 4671,
+        "devTotal": 4672,
+        "devNLL": 0.0061250701
+      },
+      {
+        "epoch": 24,
+        "devOptimal": 4671,
+        "devTotal": 4672,
+        "devNLL": 0.0054064068
+      },
+      {
+        "epoch": 28,
+        "devOptimal": 4671,
+        "devTotal": 4672,
+        "devNLL": 0.0049847172
+      },
+      {
+        "epoch": 32,
+        "devOptimal": 4671,
+        "devTotal": 4672,
+        "devNLL": 0.0047429198
+      },
+      {
+        "epoch": 36,
+        "devOptimal": 4671,
+        "devTotal": 4672,
+        "devNLL": 0.0046256173
+      },
+      {
+        "epoch": 40,
+        "devOptimal": 4671,
+        "devTotal": 4672,
+        "devNLL": 0.0045847922
+      }
+    ]
+  }
+}
