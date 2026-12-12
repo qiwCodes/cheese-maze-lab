@@ -1,0 +1,125 @@
+{
+  "format": "cheese-maze/graph-filter-ranker-v1",
+  "gridSize": 7,
+  "features": [
+    "onTarget",
+    "geometricProximity",
+    "openDegree",
+    "logDiffusion1",
+    "logDiffusion2",
+    "logDiffusion4",
+    "logDiffusion8",
+    "logDiffusion16",
+    "logDiffusion24",
+    "logDiffusion32",
+    "logDiffusion48"
+  ],
+  "weights": [
+    0.4779073501,
+    0.6831212822,
+    1.2506597267,
+    0.855793305,
+    0.8527330653,
+    0.8666806621,
+    4.7293254722,
+    5.4606497905,
+    3.6988019577,
+    2.4232615929,
+    0.9956404059
+  ],
+  "training": {
+    "teacher": "offline BFS; minimize negative log probability mass on any optimal legal move",
+    "encoding": "fixed 48-layer neighbor-average graph convolutions; one-hot active target, full walls, mouse position selects 4 candidate cells",
+    "fitted": "11 shared linear utility weights; objective flag and inventory select cheese or exit input, no learned subgoal selection",
+    "seed": 12648430,
+    "epochs": 48,
+    "batchSize": 64,
+    "learningRate": 0.035,
+    "l2": 0.00005,
+    "optimizer": "Adam",
+    "select": "lowest development optimal-action NLL every 4 epochs; first minimum",
+    "selectedEpoch": 48,
+    "trainBoards": 64,
+    "devBoards": 16,
+    "trainStates": 2230,
+    "devStates": 554,
+    "skippedDuplicateWallMasks": {
+      "train": 17,
+      "dev": 17
+    },
+    "history": [
+      {
+        "epoch": 4,
+        "devLoss": 0.01662478,
+        "optimal": 554,
+        "total": 554
+      },
+      {
+        "epoch": 8,
+        "devLoss": 0.00711633,
+        "optimal": 554,
+        "total": 554
+      },
+      {
+        "epoch": 12,
+        "devLoss": 0.00421779,
+        "optimal": 554,
+        "total": 554
+      },
+      {
+        "epoch": 16,
+        "devLoss": 0.00291535,
+        "optimal": 554,
+        "total": 554
+      },
+      {
+        "epoch": 20,
+        "devLoss": 0.00221655,
+        "optimal": 554,
+        "total": 554
+      },
+      {
+        "epoch": 24,
+        "devLoss": 0.00179311,
+        "optimal": 554,
+        "total": 554
+      },
+      {
+        "epoch": 28,
+        "devLoss": 0.00151941,
+        "optimal": 554,
+        "total": 554
+      },
+      {
+        "epoch": 32,
+        "devLoss": 0.00131822,
+        "optimal": 554,
+        "total": 554
+      },
+      {
+        "epoch": 36,
+        "devLoss": 0.00118169,
+        "optimal": 554,
+        "total": 554
+      },
+      {
+        "epoch": 40,
+        "devLoss": 0.00107387,
+        "optimal": 554,
+        "total": 554
+      },
+      {
+        "epoch": 44,
+        "devLoss": 0.00099068,
+        "optimal": 554,
+        "total": 554
+      },
+      {
+        "epoch": 48,
+        "devLoss": 0.00092294,
+        "optimal": 554,
+        "total": 554
+      }
+    ]
+  }
+}

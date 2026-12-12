@@ -1,0 +1,138 @@
+{
+  "image": "sprites.png",
+  "width": 240,
+  "height": 24,
+  "columns": 10,
+  "rows": 1,
+  "cellWidth": 24,
+  "cellHeight": 24,
+  "drawOrder": [
+    "ground",
+    "object",
+    "actor"
+  ],
+  "filter": "nearest",
+  "neutral": "mouse_down",
+  "frames": {
+    "floor": {
+      "index": 0,
+      "x": 0,
+      "y": 0,
+      "w": 24,
+      "h": 24,
+      "anchor": [
+        12,
+        12
+      ],
+      "opaque": true
+    },
+    "floor_alt": {
+      "index": 1,
+      "x": 24,
+      "y": 0,
+      "w": 24,
+      "h": 24,
+      "anchor": [
+        12,
+        12
+      ],
+      "opaque": true
+    },
+    "wall": {
+      "index": 2,
+      "x": 48,
+      "y": 0,
+      "w": 24,
+      "h": 24,
+      "anchor": [
+        12,
+        12
+      ],
+      "opaque": true
+    },
+    "wall_alt": {
+      "index": 3,
+      "x": 72,
+      "y": 0,
+      "w": 24,
+      "h": 24,
+      "anchor": [
+        12,
+        12
+      ],
+      "opaque": true
+    },
+    "exit": {
+      "index": 4,
+      "x": 96,
+      "y": 0,
+      "w": 24,
+      "h": 24,
+      "anchor": [
+        12,
+        12
+      ],
+      "opaque": false
+    },
+    "cheese": {
+      "index": 5,
+      "x": 120,
+      "y": 0,
+      "w": 24,
+      "h": 24,
+      "anchor": [
+        12,
+        12
+      ],
+      "opaque": false
+    },
+    "mouse_right": {
+      "index": 6,
+      "x": 144,
+      "y": 0,
+      "w": 24,
+      "h": 24,
+      "anchor": [
+        12,
+        12
+      ],
+      "opaque": false
+    },
+    "mouse_left": {
+      "index": 7,
+      "x": 168,
+      "y": 0,
+      "w": 24,
+      "h": 24,
+      "anchor": [
+        12,
+        12
+      ],
+      "opaque": false
+    },
+    "mouse_up": {
+      "index": 8,
+      "x": 192,
+      "y": 0,
+      "w": 24,
+      "h": 24,
+      "anchor": [
+        12,
+        12
+      ],
+      "opaque": false
+    },
+    "mouse_down": {
+      "index": 9,
+      "x": 216,
+      "y": 0,
+      "w": 24,
+      "h": 24,
+      "anchor": [
+        12,
+        12
+      ],
+      "opaque": false
+    }
+  }
+}
