@@ -1,0 +1,17 @@
+{
+  "name": "cheese-maze-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A browser maze game and a small, inspectable learning experiment.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test",
+    "train": "node scripts/train.mjs",
+    "evaluate": "node scripts/evaluate.mjs",
+    "build": "node scripts/build.mjs"
+  }
+}
