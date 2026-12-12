@@ -12,6 +12,8 @@
     "test": "node --test",
     "train": "node scripts/train.mjs",
     "evaluate": "node scripts/evaluate.mjs",
+    "train:challenge": "node scripts/train-challenge.mjs",
+    "evaluate:challenge": "node scripts/evaluate-challenge.mjs",
     "build": "node scripts/build.mjs"
   }
 }

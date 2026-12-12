@@ -20,7 +20,11 @@
   </section>
   <div class="workspace">
     <section class="panel playfield" aria-labelledby="board-title">
-      <header class="panel-head"><h2 id="board-title">ห้องใต้ดินมอส</h2><span class="grid-tag">7 × 7</span></header>
+      <header class="panel-head"><h2 id="board-title">ห้องใต้ดินมอส</h2><span id="grid-size" class="grid-tag">7 × 7</span></header>
+      <div class="layouts" role="group" aria-label="เลือกขนาดเขาวงกต">
+        <button id="layout-small" aria-pressed="true">ด่านเล็ก 7 × 7</button><button id="layout-challenge" aria-pressed="false">ด่านท้าทาย 13 × 13</button>
+      </div>
+      <p id="topology" class="topology" hidden></p>
       <div id="compact-goals" class="compact-slot"></div>
       <div class="board-shell">
         <canvas id="board" width="336" height="336" tabindex="0" role="group" aria-label="กระดานเขาวงกต ใช้ปุ่มลูกศรหรือ W A S D เพื่อเดิน" aria-describedby="board-desc board-alt">กระดานเขาวงกต 7 × 7</canvas>
