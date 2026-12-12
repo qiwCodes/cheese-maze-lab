@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const publicFiles = Object.freeze([
   'index.html', 'src/app.mjs', 'src/styles.css', 'src/maze.mjs', 'src/policy.mjs',
   'assets/model.json', 'assets/sprites.png',
+  'src/challenge.mjs', 'src/challenge-policy.mjs', 'assets/challenge-model.json',
 ]);
 export const optionalFiles = Object.freeze(['assets/sprites.json']);
 const allPublicFiles = new Set([...publicFiles, ...optionalFiles]);
