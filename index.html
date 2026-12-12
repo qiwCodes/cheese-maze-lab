@@ -11,17 +11,16 @@
 <a class="skip" href="#game">ข้ามไปที่เกม</a>
 <header class="sitebar"><div class="wrap sitebar-inner">
   <a class="wordmark" href="#game" aria-label="Cheese Maze Lab หน้าหลัก"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#ffd085" d="M2 16h4v-3h4v-3h4V7h4V4h4v3h4v3h4v15H2z"/><path fill="#c4874e" d="M2 16h28v3H2zM8 21h3v4H8zm12-1h4v3h-4z"/><path fill="#e6a956" d="M14 11h3v3h-3zm8-1h3v3h-3z"/></svg><span>Lets me dev</span></a>
-  <span class="site-tag"><i></i> INDEPENDENT GAME LAB</span>
+  <a class="site-jump" href="#compare-title">เทียบเส้นทาง ↓</a>
 </div></header>
 <main id="game" class="wrap">
   <section class="intro" aria-labelledby="title">
-    <div class="eyebrow"><span class="tiny-mark">✦</span> FIELD NO. 01 <span class="rule"></span> NEURAL ARCADE</div>
-    <h1 id="title">Cheese <em>Maze</em> Lab<span class="hero-dot">.</span></h1>
-    <p>หนูตัวเดิม เขาวงกตเดิม ลองเปลี่ยนจาก “หาทางออก” เป็น “เก็บชีสก่อนออก” แล้วดูว่ามันเลี้ยวไปทางไหน</p>
+    <h1 id="title">Cheese Maze Lab</h1>
+    <p>ลองให้หนูเดินไปที่ประตู แล้วสลับเป็นเก็บชีสก่อน ก้าวแรกจะเหมือนเดิมไหม?</p>
   </section>
   <div class="workspace">
     <section class="panel playfield" aria-labelledby="board-title">
-      <header class="panel-head"><div><div class="eyebrow">01 / PLAYFIELD</div><h2 id="board-title">ห้องใต้ดินมอส</h2></div><span class="grid-tag">7 × 7</span></header>
+      <header class="panel-head"><h2 id="board-title">ห้องใต้ดินมอส</h2><span class="grid-tag">7 × 7</span></header>
       <div id="compact-goals" class="compact-slot"></div>
       <div class="board-shell">
         <canvas id="board" width="336" height="336" tabindex="0" role="group" aria-label="กระดานเขาวงกต ใช้ปุ่มลูกศรหรือ W A S D เพื่อเดิน" aria-describedby="board-desc board-alt">กระดานเขาวงกต 7 × 7</canvas>
@@ -35,38 +34,37 @@
     </section>
     <div class="control-stack">
       <section class="panel controls" aria-labelledby="control-title">
-        <div class="eyebrow">02 / CONTROL DESK</div><h2 id="control-title">ตั้งเป้าให้หนู</h2>
+        <h2 id="control-title">เลือกเป้าหมายให้หนู</h2>
         <div class="objectives" role="group" aria-label="เลือกเป้าหมาย">
-          <button id="mode-exit" class="goal" aria-pressed="true"><span class="goal-tag"><i></i> GOAL A</span><strong>หาทางออก</strong></button>
-          <button id="mode-cheese" class="goal" aria-pressed="false"><span class="goal-tag"><i></i> GOAL B</span><strong>เก็บชีสก่อนออก</strong></button>
+          <button id="mode-exit" class="goal" aria-pressed="true"><span class="goal-tag" aria-hidden="true"><i></i> A</span><strong>หาทางออก</strong></button>
+          <button id="mode-cheese" class="goal" aria-pressed="false"><span class="goal-tag" aria-hidden="true"><i></i> B</span><strong>เก็บชีสก่อนออก</strong></button>
         </div>
-        <p class="goal-info" id="goal-info">ไปถึงประตูได้เลย ไม่จำเป็นต้องเก็บชีส</p>
+        <p class="goal-info" id="goal-info">ถึงประตูก็จบรอบ ไม่ต้องเก็บชีส</p>
         <div class="model-line"><i id="model-light"></i><span id="model-status" role="status">กำลังโหลดโมเดล…</span></div>
         <div class="actions"><button class="primary" id="play" disabled>▶&nbsp; ให้ AI เดิน</button><button id="ai-step" disabled>AI เดิน 1 ก้าว</button></div>
-        <div class="sub-actions"><button id="reset">↺ เริ่มใหม่</button><button id="replay" disabled>▷ ดูรอยเดินซ้ำ</button></div>
-        <div class="live-status" id="status" role="status" aria-live="polite">เลือกเป้าหมายแล้วลองเดินเอง หรือให้ AI เดิน</div>
+        <div class="sub-actions"><button id="reset">↺ กลับจุดเริ่ม</button><button id="replay" disabled>▷ ดูรอบล่าสุดซ้ำ</button></div>
+        <div class="live-status" id="status" role="status" aria-live="polite">หนูอยู่ที่จุดเริ่ม จะเดินเองหรือให้ AI เดินก็ได้</div>
       </section>
-      <section class="panel manual" aria-labelledby="manual-title"><div><div class="eyebrow">MANUAL</div><h2 id="manual-title">ลองเดินเอง</h2><p>ใช้ลูกศรหรือ <span lang="en">W A S D</span><br>หรือแตะปุ่มข้าง ๆ</p></div>
+      <section class="panel manual" aria-labelledby="manual-title"><div><h2 id="manual-title">ลองเดินเอง</h2><p>กดปุ่มลูกศรหรือ <span lang="en">W A S D</span><br>หรือแตะลูกศรบนจอ</p></div>
         <div class="dpad" role="group" aria-label="ปุ่มเดินหนู"><button data-a="0" class="up" aria-label="เดินขึ้น">↑</button><button data-a="3" class="left" aria-label="เดินซ้าย">←</button><button data-a="2" class="down" aria-label="เดินลง">↓</button><button data-a="1" class="right" aria-label="เดินขวา">→</button></div>
       </section>
     </div>
   </div>
   <div class="lower-grid">
-    <section class="panel study" aria-labelledby="compare-title"><div class="eyebrow">03 / ROUTE STUDY</div><h2 id="compare-title">เทียบสองเส้นทาง</h2>
-      <p>ให้โมเดลเริ่มจากช่องเดียวกันบนแผนที่นี้ทั้งสองรอบ แล้วซ้อนรอยเดินบนกระดาน</p>
+    <section class="panel study" aria-labelledby="compare-title"><h2 id="compare-title">เทียบสองเส้นทาง</h2>
+      <p>เส้นทึบคือทางที่ AI เดินไปประตู เส้นประคือทางที่แวะเก็บชีสก่อน</p>
       <button id="compare" class="compare" aria-pressed="false" disabled>แสดงเส้นทางทั้งสอง</button>
       <div class="route-key" id="route-key" hidden><span><i class="line a"></i><span id="route-a">A · หาทางออก</span></span><span><i class="line b"></i><span id="route-b">B · เก็บชีสก่อนออก</span></span><a href="#board">↑ ดูรอยเดินบนกระดาน</a></div>
     </section>
-    <section class="panel seed-panel" aria-labelledby="seed-title"><div class="eyebrow">04 / MAZE SEED</div><h2 id="seed-title">เปลี่ยนห้องทดลอง</h2>
-      <p>ใช้ seed เดิมเพื่อกลับมากระดานเดิม</p>
-      <form id="seed-form"><label for="seed">Seed</label><input id="seed" maxlength="32" autocomplete="off" placeholder="เช่น 42"><button type="submit">เปิดห้อง</button></form>
-      <div class="sub-actions"><button id="random">⚄ สุ่ม seed</button><button id="demo">กลับห้องตัวอย่าง</button></div>
+    <section class="panel seed-panel" aria-labelledby="seed-title"><h2 id="seed-title">เปลี่ยนเขาวงกต</h2>
+      <p>รหัสห้อง (seed) เดิม จะเปิดเขาวงกตเดิมทุกครั้ง</p>
+      <form id="seed-form"><label for="seed">รหัสห้อง</label><input id="seed" maxlength="32" autocomplete="off" placeholder="เช่น 42"><button type="submit">เปิดห้อง</button></form>
+      <div class="sub-actions"><button id="random">สุ่มห้อง</button><button id="demo">กลับห้องตัวอย่าง</button></div>
     </section>
   </div>
-  <details class="panel inspector"><summary><span><span class="eyebrow">MODEL INSPECTOR</span><strong>โมเดลมองก้าวนี้ยังไง</strong></span><span class="expand-icon" aria-hidden="true">＋</span></summary>
-    <p id="score-note">แสดงค่าจริงที่โมเดลให้กับแต่ละทิศ ณ ตำแหน่งปัจจุบัน ทิศที่ติดผนังจะเดินไม่ได้</p><div id="scores" class="scores"></div>
+  <details class="panel inspector"><summary><strong>คะแนนที่ AI ให้แต่ละทิศ</strong><span class="expand-icon" aria-hidden="true">＋</span></summary>
+    <p id="score-note">AI เลือกทิศที่ได้คะแนนสูงสุดจากทางที่เดินได้ ตัวเลขนี้ไม่ใช่เปอร์เซ็นต์</p><div id="scores" class="scores"></div>
   </details>
-  <footer>LETS ME DEV <span>✦</span> PIXEL EXPERIMENTS <span>·</span> FIELD NO. 01</footer>
 </main>
 <script type="module" src="./src/app.mjs"></script>
 </body></html>

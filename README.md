@@ -1,56 +1,51 @@
 # Cheese Maze Lab
 
-The exit is four moves to the right. Ask the mouse to bring the cheese home, though, and its first move is **down**. This pixel-art browser game lets you play both jobs yourself, then give the same board to a small trained model.
+On the demo board, four moves right take the mouse to the cellar door. Tell it to bring the cheese and its first move is down. Play the same maze both ways, or watch a small trained model choose each step.
 
-![Actual gameplay in the moss cellar: a mouse in the lower passage, a wedge of cheese, and two routes to a mint-green door. The Thai control panel has Goal B selected.](docs/gameplay.png)
+![A cream mouse pauses at a fork in a mossy stone cellar. The upper passage leads to a mint-green door; the lower passage bends toward a glowing wedge of cheddar.](docs/cover.webp)
 
-*Two moves into the cheese run. The solid mint line shows the model’s exit-only route; the dashed amber line shows its route with the cheese. Both traces come from the game.*
+*Cover illustration (generated).*
 
-## Play locally
+## Play the demo
 
-Use **Node.js 20 or newer**. No `npm install`, GPU or API key is needed.
+From the repository root, run:
 
 ```sh
 npm start
 ```
 
-Open `http://127.0.0.1:4173/`. The controls are in Thai:
+Open `http://127.0.0.1:4173/`. You need Node.js 20 or newer; there are no packages to install. The game runs locally without an API key or GPU.
 
-1. Pick **หาทางออก** (exit only) or **เก็บชีสก่อนออก** (cheese first). Click the board and use the arrow keys or WASD, or tap the direction pad.
-2. Press **ให้ AI เดิน** to watch the model, or **AI เดิน 1 ก้าว** to see one move. Changing the goal returns the mouse to the same starting tile.
-3. Press **แสดงเส้นทางทั้งสอง** to overlay both runs. Try a new seed, or open **โมเดลมองก้าวนี้ยังไง** to inspect the four action scores.
+The controls are in Thai. Choose **หาทางออก** to head for the exit or **เก็บชีสก่อนออก** to collect the cheese first. Click the board and use the arrow keys or WASD, or tap the direction pad. Press **ให้ AI เดิน** to let the model take over. Switching goals puts the mouse back at its starting tile without changing the maze. To inspect one decision, open **คะแนนที่ AI ให้แต่ละทิศ** (scores by direction) and press **AI เดิน 1 ก้าว**.
 
-## One maze, two jobs
+## The same maze, two finishes
 
-| Goal on the demo board | Shortest possible | Bundled model |
-| --- | ---: | ---: |
-| Reach the exit; the cheese is optional | 4 moves | 4 moves |
-| Pick up the cheese, then reach the exit | 8 moves | 8 moves |
+![Two game captures at the exit. On the left a dotted trail goes straight across and the cheese is untouched. On the right the trail loops through the lower passage and the cheese is gone. The counters read four and eight moves.](docs/gameplay.png)
 
-The upper passage goes straight to the door. The lower passage reaches the cheese on move four and the door on move eight. You can [trace both routes on paper](docs/design.md). This board is a demonstration, separate from training and testing.
+*Actual gameplay. Left: the trained mouse reaches the exit in four moves. Right: it picks up the cheese on move four and reaches the same exit on move eight.*
 
-## What the mouse learns
+Both routes are as short as the rules allow. [Trace them on paper](docs/design.md) or press **แสดงเส้นทางทั้งสอง** to see both on one board. This hand-built room is separate from the training and test sets.
 
-The game tells the model which tile to aim for. In cheese mode that tile is the cheese until pickup, then the exit. The model sees the **whole 7 × 7 map**. A fixed encoder spreads a signal from the target along open passages; training fits **11 weights** that turn these features into a score for each neighboring tile.
+## How the mouse chooses
 
-During training, breadth-first search (BFS) labels every move that gets one step closer by a shortest path. During play, the browser uses the saved weights, rules out walls and takes the highest-scoring legal move. It does not run BFS or switch to a solver if the model gets stuck. The pickup rule and encoder are supplied, not learned. See [the policy](src/policy.mjs) and [the offline trainer](scripts/train.mjs).
+The model can see all the walls on the 7 × 7 board. A written rule sets its target: the cheese if the job requires it and the mouse hasn't picked it up, otherwise the exit. A fixed part of the model spreads a signal from that tile through the open passages.
 
-## How did it do on other rooms?
+During training, breadth-first search (BFS) marks each move that shortens the remaining route by one. From those examples the [trainer](scripts/train.mjs) fits 11 weights. In the browser, the [policy](src/policy.mjs) uses those weights to score neighboring tiles and takes the highest-scoring legal step. It never calls BFS for a route or a rescue if it gets stuck.
 
-The checkpoint was trained on **64 layouts**, selected on **16 validation layouts**, and tested on **64 held-out layouts**. Each test layout was played twice, once per goal. The 128 runs below share those 64 boards; they are not 128 different mazes.
+## Results on unseen rooms
+
+The model trained on 64 generated layouts. A separate set of 16 determined which checkpoint to keep. The test used 64 more layouts, each played once per goal: 128 runs on 64 boards.
 
 | Controller | Finished within 98 moves | Finished on a shortest route |
 | --- | ---: | ---: |
-| Trained policy | 128/128 | 128/128 |
-| Same encoder, weights before training | 6/128 | 6/128 |
-| Uniform random legal move | 97/128 | 7/128 |
+| Trained model | 128/128 | 128/128 |
+| Same model before training | 6/128 | 6/128 |
+| Random legal moves | 97/128 | 7/128 |
 | Offline BFS reference | 128/128 | 128/128 |
 
-Changing the goal changed the model’s **first move on 7 of the 64 boards**. The demo makes the fork obvious; in other rooms, the two jobs often start down the same corridor. No exact wall layout crossed a split, but rotations and reflections were not merged. These results apply to this small maze generator, not to arbitrary maps. [Seed lists, per-run results and checkpoint details](docs/benchmark.json).
+A new goal changed the model's first move on 7 of the 64 test boards. Two jobs can share a corridor before their routes diverge. No train, validation or test layouts shared an identical wall pattern, but rotations and reflections counted as different. These results cover this generator's rooms, not arbitrary mazes. [Seeds, per-run results and checkpoint details](docs/benchmark.json).
 
-## Reproduce the experiment
-
-Run from the repository root. These commands leave the bundled weights and report unchanged:
+## Reproduce the results
 
 ```sh
 npm test
@@ -59,6 +54,6 @@ npm run evaluate -- --out benchmark.local.json
 npm run build
 ```
 
-Training reproduces the bundled checkpoint. `evaluate` always reads `assets/model.json`, not `model.local.json`. Without `--out`, those commands rewrite `assets/model.json` and `docs/benchmark.json`, respectively. The bundled measurements were reproduced with Node.js **24.24.0**; the report records the Node version. `build` copies the playable site to `dist/`. The demo was also exercised in Chrome for Testing **151.0.7922.34**.
+`train` writes a fresh checkpoint. `evaluate` always reads `assets/model.json`, not `model.local.json`. The `--out` flags keep the bundled checkpoint and `docs/benchmark.json` intact; without the flags the commands overwrite them. Node.js 24.24.0 reproduced both files byte for byte. The build writes the playable site to `dist/`. The gameplay captures above came from Chrome for Testing 151.0.7922.34.
 
-Made for **Lets me dev**. The mouse, cheese and cellar tiles are original; [sprite provenance and workflow](docs/sprite-sources.md). For another playable experiment, see [Snake Garden Lab](https://github.com/qiwCodes/snake-garden-lab).
+Made for Lets me dev. [How the game sprites were made](docs/sprite-sources.md) · [Snake Garden Lab](https://github.com/qiwCodes/snake-garden-lab)
