@@ -12,7 +12,7 @@ import { optionalFiles, publicFiles } from '../scripts/build.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const exec = promisify(execFile);
 
-test('the actual game entry point serves HTML, modules, model and sprites', async (t) => {
+test('the game serves the original room and the challenge modules and model', async (t) => {
   const server = spawn(process.execPath, [join(root, 'scripts/serve.mjs'), '--port=0'], {
     cwd: root, stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -45,13 +45,19 @@ test('the actual game entry point serves HTML, modules, model and sprites', asyn
   assert.match(html, /<script\b[^>]*src=["'][^"']*src\/app\.mjs[^"']*["']/i);
   assert.match(html, /\bsrc\/styles\.css\b/);
   const expectedMime = { html: 'text/html', mjs: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png' };
+  for (const required of ['src/challenge.mjs', 'src/challenge-policy.mjs', 'assets/challenge-model.json']) {
+    assert.ok(publicFiles.includes(required), `missing required challenge asset: ${required}`);
+  }
   for (const name of publicFiles) {
     const response = await request(name);
     assert.equal(response.status, 200, name);
     assert.equal(response.headers.get('content-type')?.split(';')[0], expectedMime[name.split('.').pop()], name);
     const bytes = Buffer.from(await response.arrayBuffer());
     assert.deepEqual(bytes, await readFile(join(root, name)), name);
-    if (name === 'assets/model.json') assert.ok(JSON.parse(bytes));
+    if (name.endsWith('.json')) {
+      const model = JSON.parse(bytes);
+      assert.ok(model && typeof model === 'object' && Object.keys(model).length > 0, name);
+    }
     if (name === 'assets/sprites.png') assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
   }
   const model = await request('assets/model.json?from=game', { method: 'HEAD' });
